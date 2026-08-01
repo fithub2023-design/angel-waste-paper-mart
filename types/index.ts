@@ -1,3 +1,21 @@
+export type Category = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
+export type BookingFormData = {
+  customerName: string;
+  mobile: string;
+  address: string;
+  landmark: string;
+  scrapTypes: string[];
+  estimatedWeight: string;
+  preferredDate: string;
+  timeSlot: string;
+  notes: string;
+};
+
 export type BookingStatus = 
   'pending' | 'confirmed' | 'assigned' | 
   'on_the_way' | 'collected' | 'completed' | 'cancelled'
