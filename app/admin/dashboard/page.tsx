@@ -61,14 +61,23 @@ export default function AdminDashboard() {
   const totalRevenue   = filteredInv.reduce((s, i) => s + Number(i.total_amount), 0);
   const totalWeight    = filtered.reduce((s, b) => s + Number(b.estimated_weight_kg || 0), 0);
 
-  const btnStyle = (active: boolean) => ({
-    padding: '7px 16px', borderRadius: '10px', border: 'none', fontWeight: 600,
-    fontSize: '0.8rem', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s ease',
-    background: active ? 'linear-gradient(135deg,#0ea5e9,#0284c7)' : '#fff',
-    color: active ? '#fff' : '#475569',
-    boxShadow: active ? '0 4px 12px rgba(14,165,233,0.3)' : '0 1px 3px rgba(0,0,0,0.06)',
-    border: active ? 'none' : '1px solid #e2e8f0',
-  } as React.CSSProperties);
+ const btnStyle = (active: boolean): React.CSSProperties => ({
+  padding: '7px 16px',
+  borderRadius: '10px',
+  fontWeight: 600,
+  fontSize: '0.8rem',
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  transition: 'all 0.2s ease',
+  background: active
+    ? 'linear-gradient(135deg,#0ea5e9,#0284c7)'
+    : '#fff',
+  color: active ? '#fff' : '#475569',
+  boxShadow: active
+    ? '0 4px 12px rgba(14,165,233,0.3)'
+    : '0 1px 3px rgba(0,0,0,0.06)',
+  border: active ? 'none' : '1px solid #e2e8f0',
+});
 
   return (
     <div style={{ maxWidth: '960px' }}>

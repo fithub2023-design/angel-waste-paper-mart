@@ -52,14 +52,22 @@ export default function AdminInventoryPage() {
       filteredCustom[key] = (filteredCustom[key] || 0) + Number(it.weight_kg);
     });
 
-  const btnStyle = (active: boolean) => ({
-    padding: '6px 14px', borderRadius: '10px', border: 'none', fontWeight: 600,
-    fontSize: '0.78rem', cursor: 'pointer', fontFamily: 'inherit',
-    background: active ? 'linear-gradient(135deg,#0ea5e9,#0284c7)' : '#fff',
-    color: active ? '#fff' : '#475569',
-    boxShadow: active ? '0 3px 10px rgba(14,165,233,0.3)' : '0 1px 3px rgba(0,0,0,0.06)',
-    border: active ? 'none' : '1px solid #e2e8f0',
-  } as React.CSSProperties);
+ const btnStyle = (active: boolean): React.CSSProperties => ({
+  padding: '6px 14px',
+  borderRadius: '10px',
+  fontWeight: 600,
+  fontSize: '0.78rem',
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  background: active
+    ? 'linear-gradient(135deg,#0ea5e9,#0284c7)'
+    : '#fff',
+  color: active ? '#fff' : '#475569',
+  boxShadow: active
+    ? '0 3px 10px rgba(14,165,233,0.3)'
+    : '0 1px 3px rgba(0,0,0,0.06)',
+  border: active ? 'none' : '1px solid #e2e8f0',
+});
 
   const th = { padding: '10px 16px', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' as const, letterSpacing: '0.06em', textAlign: 'left' as const, background: '#f8fafc' };
   const td = { padding: '12px 16px', fontSize: '0.875rem', color: '#475569', borderBottom: '1px solid #f8fafc' };
