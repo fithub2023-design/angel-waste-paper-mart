@@ -35,13 +35,23 @@ export default function ProductsPage() {
     return Math.round((1 - p.price / p.original_price) * 100);
   }
 
-  const chipStyle = (active: boolean) => ({
-    padding: '7px 16px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', border: 'none', transition: 'all 0.2s ease', flexShrink: 0,
-    background: active ? 'linear-gradient(135deg,#0ea5e9,#0284c7)' : '#fff',
-    color: active ? '#fff' : '#475569',
-    boxShadow: active ? '0 4px 12px rgba(14,165,233,0.3)' : '0 1px 3px rgba(0,0,0,0.06)',
-    border: active ? 'none' : '1px solid #e2e8f0',
-  } as React.CSSProperties);
+ const chipStyle = (active: boolean): React.CSSProperties => ({
+  padding: '7px 16px',
+  borderRadius: '999px',
+  fontSize: '0.8rem',
+  fontWeight: 600,
+  cursor: 'pointer',
+  transition: 'all 0.2s ease',
+  flexShrink: 0,
+  background: active
+    ? 'linear-gradient(135deg,#0ea5e9,#0284c7)'
+    : '#fff',
+  color: active ? '#fff' : '#475569',
+  boxShadow: active
+    ? '0 4px 12px rgba(14,165,233,0.3)'
+    : '0 1px 3px rgba(0,0,0,0.06)',
+  border: active ? 'none' : '1px solid #e2e8f0',
+});
 
   return (
     <div className="customer-page">
