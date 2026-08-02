@@ -148,7 +148,7 @@ export default function Footer() {
                 ['Home', '/'],
                 ['Book Pickup', '/book'],
                 ['View Products', '/products'],
-                ['Scrap Rates', '/rates'],
+               // ['Scrap Rates', '/rates'],
               ].map(([label, href]) => (
                 <Link
                   key={href}
