@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useRef } from 'react';
 
 type InvoiceItem = { id: string; particular: string; weight_kg: number; rate_per_kg: number; subtotal: number };
 type Invoice = { id: string; invoice_number: string; customer_name: string; customer_mobile: string; customer_address: string | null; subtotal: number; transport_charge: number; extra_charge: number; discount: number; total_amount: number; total_weight_kg: number; created_at: string };
@@ -10,6 +11,7 @@ type Invoice = { id: string; invoice_number: string; customer_name: string; cust
 export default function InvoiceDetailPage() {
   const params = useParams();
   const id = params.id as string;
+  const billRef = useRef<HTMLDivElement>(null);
 
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [items, setItems] = useState<InvoiceItem[]>([]);
@@ -18,6 +20,7 @@ export default function InvoiceDetailPage() {
   const [useSameNumber, setUseSameNumber] = useState(true);
   const [sendEmail, setSendEmail] = useState('');
   const [thermalMode, setThermalMode] = useState(false);
+  const [bookingQrUrl, setBookingQrUrl] = useState('');
 
   useEffect(() => {
     let isMounted = true;
@@ -39,6 +42,43 @@ export default function InvoiceDetailPage() {
     fetchInvoice();
     return () => { isMounted = false; };
   }, [id]);
+
+
+  useEffect(() => {
+  let active = true;
+
+  async function generateBookingQr() {
+    try {
+      const QRCode = await import('qrcode');
+      const { COMPANY_CONFIG } = await import('@/lib/config');
+
+      const qrUrl = await QRCode.toDataURL(
+        COMPANY_CONFIG.bookingUrl,
+        {
+          width: 240,
+          margin: 1,
+          errorCorrectionLevel: 'M',
+          color: {
+            dark: '#000000',
+            light: '#ffffff',
+          },
+        },
+      );
+
+      if (active) {
+        setBookingQrUrl(qrUrl);
+      }
+    } catch (error) {
+      console.error('Failed to generate booking QR:', error);
+    }
+  }
+
+  generateBookingQr();
+
+  return () => {
+    active = false;
+  };
+}, []);
 
  async function downloadPDF() {
     if (!invoice) return;
@@ -233,6 +273,112 @@ export default function InvoiceDetailPage() {
     doc.save(invoice.invoice_number + (thermalMode ? '-thermal' : '-A4') + '.pdf');
   }
 
+ async function waitForBillImages(element: HTMLElement) {
+  const images = Array.from(element.querySelectorAll('img'));
+
+  await Promise.all(
+    images.map(async (image) => {
+      if (image.complete) {
+        try {
+          await image.decode();
+        } catch {
+          // The image may already be usable even when decode rejects.
+        }
+
+        return;
+      }
+
+      await new Promise<void>((resolve) => {
+        image.onload = () => resolve();
+        image.onerror = () => resolve();
+      });
+    }),
+  );
+}
+
+async function downloadPhoto() {
+  if (!invoice || !billRef.current) return;
+
+  await waitForBillImages(billRef.current);
+
+  const html2canvas = (await import('html2canvas')).default;
+
+  const canvas = await html2canvas(billRef.current, {
+    scale: 3,
+    useCORS: true,
+    backgroundColor: '#ffffff',
+    logging: false,
+    width: billRef.current.scrollWidth,
+    height: billRef.current.scrollHeight,
+  });
+
+  const link = document.createElement('a');
+  link.download = invoice.invoice_number + '-thermal-bill.png';
+  link.href = canvas.toDataURL('image/png', 1);
+  link.click();
+}
+
+ async function sharePhotoWhatsApp() {
+  if (!invoice || !billRef.current) return;
+
+  await waitForBillImages(billRef.current);
+
+  const html2canvas = (await import('html2canvas')).default;
+
+  const canvas = await html2canvas(billRef.current, {
+    scale: 3,
+    useCORS: true,
+    backgroundColor: '#ffffff',
+    logging: false,
+    width: billRef.current.scrollWidth,
+    height: billRef.current.scrollHeight,
+  });
+
+  canvas.toBlob(
+    async (blob) => {
+      if (!blob) return;
+
+      const file = new File(
+        [blob],
+        invoice.invoice_number + '-thermal-bill.png',
+        { type: 'image/png' },
+      );
+
+      try {
+        if (
+          navigator.share &&
+          navigator.canShare?.({ files: [file] })
+        ) {
+          await navigator.share({
+            files: [file],
+            title: 'Bill from Angel Waste Paper Mart',
+            text:
+              'Bill No: ' +
+              invoice.invoice_number +
+              '\nTotal: Rs.' +
+              Number(invoice.total_amount).toFixed(2),
+          });
+
+          return;
+        }
+      } catch (error) {
+        console.error('Sharing was cancelled or failed:', error);
+      }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = invoice.invoice_number + '-thermal-bill.png';
+      link.click();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+    'image/png',
+    1,
+  );
+}
+
   function sendOnWhatsApp() {
     if (!invoice) return;
     const target = useSameNumber ? invoice.customer_mobile : sendMobile;
@@ -328,6 +474,13 @@ export default function InvoiceDetailPage() {
       <div className="bg-white border border-gray-200 rounded-xl p-4 print:hidden">
         <h2 className="font-semibold text-gray-900 mb-4 text-sm">Send Bill to Customer</h2>
 
+
+<div className="flex flex-wrap gap-2 mt-3">
+              <button onClick={downloadPhoto} className="flex-1 border border-gray-300 text-gray-700 font-medium py-2.5 rounded-xl text-sm">📷 Save as Photo</button>
+              <button onClick={sharePhotoWhatsApp} className="flex-1 bg-green-600 text-white font-medium py-2.5 rounded-xl text-sm">📤 Share Photo</button>
+            </div>
+
+
         <div className="mb-4">
           <p className="text-sm font-medium text-gray-700 mb-2">WhatsApp</p>
           <label className="flex items-center gap-2 text-sm text-gray-600 mb-2">
@@ -353,6 +506,162 @@ export default function InvoiceDetailPage() {
           </div>
         </div>
       </div>
+
+
+
+<div style={{ position: 'absolute', left: '-9999px', top: 0, width: '420px' }}>
+        <div ref={billRef} style={{ background: '#fff', padding: '28px 24px', fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif', width: '420px' }}>
+          <div
+  style={{
+    textAlign: 'center',
+    marginBottom: '16px',
+    paddingBottom: '12px',
+    borderBottom: '1px dashed #000000',
+  }}
+>
+  <h2
+    style={{
+      fontSize: '18px',
+      fontWeight: 800,
+      color: '#000000',
+      margin: '0 0 4px',
+      textTransform: 'uppercase',
+    }}
+  >
+    Angel Waste Paper Mart
+  </h2>
+
+  <p
+    style={{
+      fontSize: '11px',
+      color: '#000000',
+      margin: '0 0 2px',
+    }}
+  >
+    Scrap Dealers &amp; Recyclers
+  </p>
+
+  <p
+    style={{
+      fontSize: '10px',
+      color: '#000000',
+      margin: 0,
+    }}
+  >
+    Customer Receipt
+  </p>
+</div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
+            <div>
+              <p style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 2px' }}>Bill To</p>
+              <p style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a', margin: '0 0 2px' }}>{invoice.customer_name}</p>
+              <p style={{ fontSize: '12px', color: '#64748b', margin: 0 }}>{invoice.customer_mobile}</p>
+              {invoice.customer_address && <p style={{ fontSize: '11px', color: '#94a3b8', margin: '2px 0 0', maxWidth: '180px' }}>{invoice.customer_address}</p>}
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <p style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 2px' }}>Bill No</p>
+              <p style={{ fontSize: '13px', fontWeight: 700, color: '#0284c7', margin: '0 0 4px' }}>{invoice.invoice_number}</p>
+              <p style={{ fontSize: '11px', color: '#64748b', margin: '0 0 2px' }}>{new Date(invoice.created_at).toLocaleDateString('en-IN')}</p>
+              <p style={{ fontSize: '10px', color: '#94a3b8', margin: 0 }}>{new Date(invoice.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</p>
+            </div>
+          </div>
+
+          <div style={{ background: '#f8fafc', borderRadius: '12px', overflow: 'hidden', marginBottom: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.8fr 0.8fr 0.8fr 0.9fr', padding: '8px 12px', background: 'linear-gradient(135deg,#0ea5e9,#0284c7)' }}>
+              {['Item', 'Weight', 'Rate', 'Amount'].map((h) => (
+                <span key={h} style={{ fontSize: '10px', fontWeight: 700, color: '#fff', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{h}</span>
+              ))}
+            </div>
+            {items.map((it, i) => (
+              <div key={it.id} style={{ display: 'grid', gridTemplateColumns: '1.8fr 0.8fr 0.8fr 0.9fr', padding: '9px 12px', background: i % 2 === 0 ? '#fff' : '#f8fafc', borderBottom: '1px solid #f1f5f9' }}>
+                <span style={{ fontSize: '12px', color: '#1e293b', fontWeight: 500 }}>{it.particular}</span>
+                <span style={{ fontSize: '12px', color: '#475569' }}>{it.weight_kg}kg</span>
+                <span style={{ fontSize: '12px', color: '#475569' }}>Rs.{it.rate_per_kg}</span>
+                <span style={{ fontSize: '12px', color: '#0f172a', fontWeight: 600 }}>Rs.{Number(it.subtotal).toFixed(0)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ background: '#f0f9ff', borderRadius: '12px', padding: '14px 16px', marginBottom: '16px' }}>
+            {[
+              { label: 'Subtotal', value: 'Rs.' + Number(invoice.subtotal).toFixed(2) },
+              ...(invoice.transport_charge > 0 ? [{ label: 'Transport', value: 'Rs.' + Number(invoice.transport_charge).toFixed(2) }] : []),
+              ...(invoice.extra_charge > 0 ? [{ label: 'Extra Charge', value: 'Rs.' + Number(invoice.extra_charge).toFixed(2) }] : []),
+              ...(invoice.discount > 0 ? [{ label: 'Discount', value: '-Rs.' + Number(invoice.discount).toFixed(2) }] : []),
+              { label: 'Total Weight', value: invoice.total_weight_kg + ' kg' },
+            ].map(({ label, value }) => (
+              <div key={label} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12px' }}>
+                <span style={{ color: '#64748b' }}>{label}</span>
+                <span style={{ color: '#1e293b', fontWeight: 500 }}>{value}</span>
+              </div>
+            ))}
+            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '10px', borderTop: '2px solid #bae6fd', marginTop: '6px' }}>
+              <span style={{ fontSize: '15px', fontWeight: 800, color: '#0f172a' }}>GRAND TOTAL</span>
+              <span style={{ fontSize: '15px', fontWeight: 800, color: '#0284c7' }}>Rs.{Number(invoice.total_amount).toFixed(2)}</span>
+            </div>
+          </div>
+
+
+          {bookingQrUrl && (
+  <div
+    style={{
+      textAlign: 'center',
+      padding: '14px 0',
+      marginBottom: '12px',
+      borderTop: '1px dashed #000000',
+      borderBottom: '1px dashed #000000',
+    }}
+  >
+    <img
+      src={bookingQrUrl}
+      alt="Book next scrap pickup"
+      width={120}
+      height={120}
+      style={{
+        width: '120px',
+        height: '120px',
+        display: 'block',
+        margin: '0 auto 8px',
+      }}
+    />
+
+    <p
+      style={{
+        fontSize: '12px',
+        fontWeight: 700,
+        color: '#000000',
+        margin: '0 0 4px',
+      }}
+    >
+      Scan to Book Your Next Pickup
+    </p>
+
+    <p
+      style={{
+        fontSize: '9px',
+        color: '#000000',
+        margin: 0,
+        overflowWrap: 'anywhere',
+      }}
+    >
+      www.angelwastepapermart.in/book
+    </p>
+  </div>
+)}
+
+          <p style={{ fontSize: '9px', color: '#94a3b8', textAlign: 'center', marginBottom: '14px', lineHeight: 1.5 }}>
+            Rates fluctuate daily based on market prices and other factors.
+          </p>
+
+          <div style={{ textAlign: 'center', paddingTop: '14px', borderTop: '2px dashed #e2e8f0' }}>
+            <p style={{ fontSize: '12px', fontWeight: 700, color: '#22c55e', margin: '0 0 4px' }}>Thank you for choosing us! ♻️</p>
+            <p style={{ fontSize: '10px', color: '#94a3b8', margin: 0 }}>Angel Waste Paper Mart</p>
+          </div>
+        </div>
+      </div>
+
+
     </div>
   );
 }

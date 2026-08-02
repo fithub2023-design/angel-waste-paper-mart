@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { COMPANY_CONFIG } from '@/lib/config';
 
 type Slot = { id: string; slot_label: string; is_active: boolean };
 type BlockedDate = { id: string; blocked_date: string; reason: string | null };
@@ -202,6 +203,22 @@ export default function AdminSettingsPage() {
           </div>
         )}
       </div>
+
+<div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1.25rem' }}>
+        <h2 style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.95rem', marginBottom: '4px' }}>Bill & QR Settings</h2>
+        <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '12px' }}>These appear on every generated bill PDF</p>
+        <p style={{ fontSize: '0.8rem', color: '#64748b', lineHeight: 1.6 }}>
+          To update company name, address, phone, GSTIN, QR scan URL, and QR caption — edit <code style={{ background: '#f1f5f9', padding: '1px 6px', borderRadius: '4px', fontSize: '0.8rem' }}>lib/config.ts</code> in your project. These values are used in the PDF bill generator and the homepage footer.
+        </p>
+        <div style={{ marginTop: '10px', background: '#f8fafc', borderRadius: '10px', padding: '10px 14px', fontFamily: 'monospace', fontSize: '0.78rem', color: '#475569', lineHeight: 1.8 }}>
+          <div>name: <strong>'{COMPANY_CONFIG.name}'</strong></div>
+          <div>address: <strong>'{COMPANY_CONFIG.address}'</strong></div>
+          <div>phone: <strong>'{COMPANY_CONFIG.phone}'</strong></div>
+          <div>bookingUrl (QR): <strong>'{COMPANY_CONFIG.bookingUrl}'</strong></div>
+        </div>
+      </div>
+
+
     </div>
   );
 }

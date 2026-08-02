@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import OTPModal from './OTPModal';
-import { PINCODE_CONFIG } from '@/lib/config';
 import DatePicker from './DatePicker';
 
 const SCRAP_OPTIONS = ['Iron', 'Paper', 'Books', 'Notebook', 'Color Paper', 'Cardboard', 'Plastic', 'Wire', 'Brass', 'Copper', 'E-Waste'];
@@ -11,25 +10,26 @@ const SCRAP_OPTIONS = ['Iron', 'Paper', 'Books', 'Notebook', 'Color Paper', 'Car
 export default function BookingForm() {
   const router = useRouter();
 
-  const [availableSlots, setAvailableSlots] = useState<string[]>([]);
-  const [blockedDates,   setBlockedDates]   = useState<string[]>([]);
-  const [customerName,   setCustomerName]   = useState('');
-  const [mobile,         setMobile]         = useState('');
-  const [address,        setAddress]        = useState('');
-  const [landmark,       setLandmark]       = useState('');
-  const [pincode,        setPincode]        = useState('');
-  const [pincodeSearch,  setPincodeSearch]  = useState('');
-  const [showPinDrop,    setShowPinDrop]    = useState(false);
-  const [scrapTypes,     setScrapTypes]     = useState<string[]>([]);
-  const [customType,     setCustomType]     = useState('');
-  const [showCustom,     setShowCustom]     = useState(false);
-  const [preferredDate,  setPreferredDate]  = useState('');
-  const [timeSlot,       setTimeSlot]       = useState('');
-  const [notes,          setNotes]          = useState('');
-  const [showOtp,        setShowOtp]        = useState(false);
-  const [otpSending,     setOtpSending]     = useState(false);
-  const [submitting,     setSubmitting]     = useState(false);
-  const [error,          setError]          = useState('');
+  const [availableSlots,  setAvailableSlots]  = useState<string[]>([]);
+  const [blockedDates,    setBlockedDates]    = useState<string[]>([]);
+  const [allowedPincodes, setAllowedPincodes] = useState<{ code: string; area: string }[]>([]);
+  const [customerName,    setCustomerName]    = useState('');
+  const [mobile,          setMobile]          = useState('');
+  const [address,         setAddress]         = useState('');
+  const [landmark,        setLandmark]        = useState('');
+  const [pincode,         setPincode]         = useState('');
+  const [pincodeSearch,   setPincodeSearch]   = useState('');
+  const [showPinDrop,     setShowPinDrop]     = useState(false);
+  const [scrapTypes,      setScrapTypes]      = useState<string[]>([]);
+  const [customType,      setCustomType]      = useState('');
+  const [showCustom,      setShowCustom]      = useState(false);
+  const [preferredDate,   setPreferredDate]   = useState('');
+  const [timeSlot,        setTimeSlot]        = useState('');
+  const [notes,           setNotes]           = useState('');
+  const [showOtp,         setShowOtp]         = useState(false);
+  const [otpSending,      setOtpSending]      = useState(false);
+  const [submitting,      setSubmitting]      = useState(false);
+  const [error,           setError]           = useState('');
 
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -37,14 +37,21 @@ export default function BookingForm() {
     let isMounted = true;
     async function load() {
       try {
-        const [sRes, dRes] = await Promise.all([fetch('/api/slots'), fetch('/api/blocked-dates')]);
-        const [sData, dData] = await Promise.all([sRes.json(), dRes.json()]);
+        const [sRes, dRes, pRes] = await Promise.all([
+          fetch('/api/slots'),
+          fetch('/api/blocked-dates'),
+          fetch('/api/admin/pincodes'),
+        ]);
+        const [sData, dData, pData] = await Promise.all([sRes.json(), dRes.json(), pRes.json()]);
         if (isMounted) {
           setAvailableSlots((sData.slots || []).filter((s: { is_active: boolean }) => s.is_active).map((s: { slot_label: string }) => s.slot_label));
           setBlockedDates((dData.dates || []).map((d: { blocked_date: string }) => d.blocked_date));
+          setAllowedPincodes(pData.pincodes || []);
         }
       } catch {
-        if (isMounted) setAvailableSlots(['9:00 AM - 11:00 AM', '11:00 AM - 1:00 PM', '2:00 PM - 4:00 PM', '4:00 PM - 6:00 PM']);
+        if (isMounted) {
+          setAvailableSlots(['9:00 AM - 11:00 AM', '11:00 AM - 1:00 PM', '2:00 PM - 4:00 PM', '4:00 PM - 6:00 PM']);
+        }
       }
     }
     load();
@@ -86,16 +93,16 @@ export default function BookingForm() {
   }
 
   async function validate(): Promise<string | null> {
-    if (!customerName.trim())      return 'Please enter your name';
+    if (!customerName.trim())          return 'Please enter your name';
     if (!/^[6-9]\d{9}$/.test(mobile)) return 'Enter a valid 10-digit mobile number';
-    if (!address.trim())           return 'Please enter your address';
-    if (PINCODE_CONFIG.enabled) {
-      if (!pincode)                return 'Please select your service area / pincode';
-      if (!PINCODE_CONFIG.allowedPincodes.find((p) => p.code === pincode)) return PINCODE_CONFIG.errorMessage;
+    if (!address.trim())               return 'Please enter your address';
+    if (allowedPincodes.length > 0) {
+      if (!pincode)                    return 'Please select your service area / pincode';
+      if (!allowedPincodes.find((p) => p.code === pincode)) return 'Sorry, we do not currently service this pincode.';
     }
-    if (scrapTypes.length === 0)   return 'Select at least one scrap type';
-    if (!preferredDate)            return 'Select a pickup date';
-    if (!timeSlot)                 return 'Select a time slot';
+    if (scrapTypes.length === 0)       return 'Select at least one scrap type';
+    if (!preferredDate)                return 'Select a pickup date';
+    if (!timeSlot)                     return 'Select a time slot';
     return null;
   }
 
@@ -146,68 +153,65 @@ export default function BookingForm() {
     }
   }
 
-  const selectedArea = PINCODE_CONFIG.allowedPincodes.find((p) => p.code === pincode)?.area;
-  const filteredPins = PINCODE_CONFIG.allowedPincodes.filter(
-    (p) => !pincodeSearch || p.code.includes(pincodeSearch) || p.area.toLowerCase().includes(pincodeSearch.toLowerCase())
+  const selectedArea = allowedPincodes.find((p) => p.code === pincode)?.area;
+
+  const filteredPins = allowedPincodes.filter(
+    (p) => !pincodeSearch ||
+      p.code.includes(pincodeSearch) ||
+      p.area.toLowerCase().includes(pincodeSearch.toLowerCase())
   );
 
   const slots = getAvailableSlots();
 
-  const labelStyle = { display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#374151', marginBottom: '0.375rem' };
+  const labelStyle: React.CSSProperties = {
+    display: 'block',
+    fontSize: '0.875rem',
+    fontWeight: 600,
+    color: '#374151',
+    marginBottom: '6px',
+  };
 
   return (
     <div style={{ maxWidth: '560px', margin: '0 auto', padding: '2rem 1rem' }}>
-      <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.25rem' }}>Book a Pickup</h1>
+      <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', marginBottom: '4px' }}>Book a Pickup</h1>
       <p style={{ color: '#94a3b8', marginBottom: '1.5rem', fontSize: '0.95rem' }}>Fill in your details and we will come to your doorstep</p>
 
       {error && (
-        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '0.875rem', padding: '0.875rem 1rem', color: '#dc2626', fontSize: '0.875rem', marginBottom: '1rem' }}>
+        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '0.875rem', padding: '12px 16px', color: '#dc2626', fontSize: '0.875rem', marginBottom: '1rem' }}>
           {error}
         </div>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
 
-        {PINCODE_CONFIG.enabled && (
+        {allowedPincodes.length > 0 && (
           <div data-pin style={{ position: 'relative' }}>
             <label style={labelStyle}>Service Area / Pincode</label>
             {pincode ? (
               <div className="pincode-confirmed">
                 <div>
-                  <p style={{ fontWeight: 700, color: '#15803d', fontSize: '0.9rem' }}>{pincode} {selectedArea ? '— ' + selectedArea : ''}</p>
-                  <p style={{ fontSize: '0.75rem', color: '#22c55e' }}>✓ We service your area</p>
+                  <p style={{ fontWeight: 700, color: '#15803d', fontSize: '0.9rem' }}>{pincode}{selectedArea ? ' — ' + selectedArea : ''}</p>
+                  <p style={{ fontSize: '0.75rem', color: '#22c55e' }}>&#10003; We service your area</p>
                 </div>
-                <button type="button" onClick={() => { setPincode(''); setPincodeSearch(''); }} style={{ color: '#0ea5e9', fontSize: '0.8rem', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}>
+                <button type="button" onClick={() => { setPincode(''); setPincodeSearch(''); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0ea5e9', fontWeight: 600, fontSize: '0.8rem' }}>
                   Change
                 </button>
               </div>
             ) : (
               <>
-                <input
-                  type="text"
-                  value={pincodeSearch}
-                  onChange={(e) => { setPincodeSearch(e.target.value); setShowPinDrop(true); }}
-                  onFocus={() => setShowPinDrop(true)}
-                  placeholder="Search pincode or area name"
-                  className="fresh-input"
-                />
+                <input type="text" value={pincodeSearch} onChange={(e) => { setPincodeSearch(e.target.value); setShowPinDrop(true); }} onFocus={() => setShowPinDrop(true)} placeholder="Search pincode or area name" className="fresh-input" />
                 {showPinDrop && (
-                  <div className="animate-slide-down" style={{ position: 'absolute', zIndex: 30, top: 'calc(100% + 4px)', left: 0, right: 0, background: 'white', border: '1px solid #e2e8f0', borderRadius: '0.875rem', boxShadow: '0 8px 30px rgba(0,0,0,0.1)', maxHeight: '200px', overflowY: 'auto' }}>
+                  <div className="animate-slide-down" style={{ position: 'absolute', zIndex: 30, top: 'calc(100% + 4px)', left: 0, right: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.875rem', boxShadow: '0 8px 30px rgba(0,0,0,0.1)', maxHeight: '200px', overflowY: 'auto' }}>
                     {filteredPins.length === 0 ? (
-                      <div style={{ padding: '0.875rem 1rem', fontSize: '0.875rem', color: '#ef4444' }}>Not in our service area — call us to check</div>
-                    ) : filteredPins.map((p) => (
-                      <button
-                        key={p.code}
-                        type="button"
-                        onClick={() => { setPincode(p.code); setPincodeSearch(''); setShowPinDrop(false); }}
-                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', padding: '0.75rem 1rem', border: 'none', borderBottom: '1px solid #f1f5f9', background: 'none', cursor: 'pointer', fontSize: '0.9rem', textAlign: 'left' }}
-                        onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = '#f0f9ff'; }}
-                        onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'none'; }}
-                      >
-                        <span style={{ fontWeight: 600, color: '#0f172a' }}>{p.code}</span>
-                        <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{p.area}</span>
-                      </button>
-                    ))}
+                      <div style={{ padding: '14px 16px', fontSize: '0.875rem', color: '#ef4444' }}>Not in our service area — call us to check</div>
+                    ) : (
+                      filteredPins.map((p) => (
+                        <button key={p.code} type="button" onClick={() => { setPincode(p.code); setPincodeSearch(''); setShowPinDrop(false); }} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', padding: '12px 16px', border: 'none', borderBottom: '1px solid #f1f5f9', background: 'none', cursor: 'pointer', fontSize: '0.9rem', textAlign: 'left', fontFamily: 'inherit' }} onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = '#f0f9ff'; }} onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = 'none'; }}>
+                          <span style={{ fontWeight: 600, color: '#0f172a' }}>{p.code}</span>
+                          <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>{p.area}</span>
+                        </button>
+                      ))
+                    )}
                   </div>
                 )}
               </>
@@ -222,12 +226,9 @@ export default function BookingForm() {
 
         <div>
           <label style={labelStyle}>Mobile Number</label>
-          <div style={{ display: 'flex', border: '1.5px solid #e2e8f0', borderRadius: '0.875rem', overflow: 'hidden', background: 'white', transition: 'all 0.2s ease' }}
-            onFocus={(e) => { (e.currentTarget as HTMLElement).style.borderColor = '#38bdf8'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 0 3px rgba(14,165,233,0.12)'; }}
-            onBlur={(e) => { (e.currentTarget as HTMLElement).style.borderColor = '#e2e8f0'; (e.currentTarget as HTMLElement).style.boxShadow = 'none'; }}
-          >
-            <span style={{ padding: '0.875rem 0.875rem', background: '#f8fafc', color: '#94a3b8', borderRight: '1.5px solid #e2e8f0', fontSize: '0.95rem', flexShrink: 0 }}>+91</span>
-            <input type="tel" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" style={{ flex: 1, padding: '0.875rem 1rem', border: 'none', outline: 'none', fontSize: '1rem', color: '#1e293b', background: 'transparent' }} />
+          <div style={{ display: 'flex', border: '1.5px solid #e2e8f0', borderRadius: '0.875rem', overflow: 'hidden', background: '#fff', transition: 'all 0.2s ease' }} onFocusCapture={(e) => { (e.currentTarget as HTMLElement).style.borderColor = '#38bdf8'; (e.currentTarget as HTMLElement).style.boxShadow = '0 0 0 3px rgba(14,165,233,0.12)'; }} onBlurCapture={(e) => { (e.currentTarget as HTMLElement).style.borderColor = '#e2e8f0'; (e.currentTarget as HTMLElement).style.boxShadow = 'none'; }}>
+            <span style={{ padding: '0.875rem', background: '#f8fafc', color: '#94a3b8', borderRight: '1.5px solid #e2e8f0', fontSize: '0.95rem', flexShrink: 0 }}>+91</span>
+            <input type="tel" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" style={{ flex: 1, padding: '0.875rem 1rem', border: 'none', outline: 'none', fontSize: '1rem', color: '#1e293b', background: 'transparent', fontFamily: 'inherit' }} />
           </div>
         </div>
 
@@ -242,8 +243,8 @@ export default function BookingForm() {
         </div>
 
         <div>
-          <label style={{ ...labelStyle, marginBottom: '0.625rem' }}>Scrap Type (select all that apply)</label>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <label style={{ ...labelStyle, marginBottom: '10px' }}>Scrap Type (select all that apply)</label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {SCRAP_OPTIONS.map((type) => (
               <button key={type} type="button" onClick={() => toggleScrap(type)} className={'chip-fresh' + (scrapTypes.includes(type) ? ' selected' : '')}>
                 {type}
@@ -259,9 +260,9 @@ export default function BookingForm() {
             )}
           </div>
           {showCustom && (
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+            <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
               <input type="text" value={customType} onChange={(e) => setCustomType(e.target.value)} placeholder="Enter scrap type" className="fresh-input" style={{ flex: 1 }} onKeyDown={(e) => { if (e.key === 'Enter') addCustomType(); }} />
-              <button type="button" onClick={addCustomType} className="btn-primary" style={{ padding: '0.75rem 1rem', borderRadius: '0.75rem', fontSize: '0.875rem' }}>Add</button>
+              <button type="button" onClick={addCustomType} className="btn-primary" style={{ padding: '0.75rem 1rem', borderRadius: '0.75rem', fontSize: '0.875rem', width: 'auto' }}>Add</button>
             </div>
           )}
         </div>
@@ -282,7 +283,7 @@ export default function BookingForm() {
               No slots available for this date. Please select another date.
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
               {slots.map((slot) => (
                 <button key={slot} type="button" onClick={() => setTimeSlot(slot)} className={'slot-btn' + (timeSlot === slot ? ' selected' : '')}>
                   {slot}

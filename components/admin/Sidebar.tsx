@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { label: 'Settings', href: '/admin/settings' },
   { label: 'Reports', href: '/admin/reports' },
   { label: 'Categories', href: '/admin/categories' },
+  { label: 'Pincodes', href: '/admin/pincodes' },
 ];
 
 export default function Sidebar() {

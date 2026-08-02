@@ -4,6 +4,7 @@ import StatsBar from '@/components/customer/StatsBar';
 import FloatingButtons from '@/components/customer/FloatingButtons';
 import InfoBanner from '@/components/customer/InfoBanner';
 import PopupBanner from '@/components/customer/PopupBanner';
+import Footer from '@/components/customer/Footer';
 
 export default function Home() {
   return (
@@ -12,6 +13,7 @@ export default function Home() {
       <Hero />
       <ScrapCategories />
       <StatsBar />
+      <Footer />
       <FloatingButtons />
       <PopupBanner page="home" />
     </div>

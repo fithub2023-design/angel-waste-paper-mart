@@ -32,8 +32,20 @@ export default function BillingForm({ prefillName = '', prefillMobile = '', pref
   const [contactSuggestions, setContactSuggestions] = useState<{ mobile: string; name: string }[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [thermalMode, setThermalMode] = useState(false);
-  const [billDate, setBillDate] = useState(new Date().toISOString().split('T')[0]);
-  const [billTime, setBillTime] = useState(new Date().toTimeString().slice(0, 5));
+ function localDateStr() {
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    const local = new Date(now.getTime() - offset * 60000);
+    return local.toISOString().split('T')[0];
+  }
+
+  function localTimeStr() {
+    const now = new Date();
+    return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+  }
+
+  const [billDate, setBillDate] = useState(localDateStr());
+  const [billTime, setBillTime] = useState(localTimeStr());
 
   const [items, setItems] = useState<LineItem[]>([
     { rowId: makeId(), categoryId: '', particular: '', isCustom: false, ratePerKg: '', unit: 'kg', weightEntries: [{ id: makeId(), value: '' }] },
@@ -141,6 +153,13 @@ useEffect(() => {
     return rowTotalWeight(item) * (Number(item.ratePerKg) || 0);
   }
 
+  function buildBillDateTime(): string {
+    const [y, m, d] = billDate.split('-').map(Number);
+    const [h, min]  = billTime.split(':').map(Number);
+    const local = new Date(y, m - 1, d, h, min, 0);
+    return local.toISOString();
+  }
+
   const subtotal = items.reduce((sum, it) => sum + rowSubtotal(it), 0);
   const totalWeight = items.reduce((sum, it) => sum + rowTotalWeight(it), 0);
   const grandTotal = subtotal + (Number(transportCharge) || 0) + (Number(extraCharge) || 0) - (Number(discount) || 0);
@@ -148,7 +167,7 @@ useEffect(() => {
   async function handleSubmit() {
     setError('');
     if (!customerName.trim()) { setError('Enter customer name'); return; }
-    if (!customerMobile.trim()) { setError('Enter customer mobile'); return; }
+   // if (!customerMobile.trim()) { setError('Enter customer mobile'); return; }
     const validItems = items.filter((it) => it.particular && rowTotalWeight(it) > 0 && Number(it.ratePerKg) > 0);
     if (validItems.length === 0) { setError('Add at least one valid item'); return; }
 
@@ -167,7 +186,7 @@ useEffect(() => {
           customerName,
           customerMobile,
           customerAddress,
-          billDate: billDate + 'T' + billTime + ':00',
+          billDate: buildBillDateTime(),
           items: validItems.map((it) => ({
             category_id: it.categoryId === '__custom__' ? null : (it.categoryId || null),
             particular: it.particular + (it.unit === 'nos' ? ' (nos)' : ''),
@@ -208,7 +227,7 @@ useEffect(() => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
         <input type="text" placeholder="Customer Name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="border border-gray-300 rounded-xl p-3 text-base" />
         <div className="relative">
-          <input type="tel" placeholder="Mobile Number" value={customerMobile} onChange={(e) => handleMobileChange(e.target.value)} onFocus={() => { if (contactSuggestions.length > 0) setShowSuggestions(true); }} className="border border-gray-300 rounded-xl p-3 text-base w-full" />
+          <input type="tel" placeholder="Mobile (Optional)" value={customerMobile} onChange={(e) => handleMobileChange(e.target.value)} onFocus={() => { if (contactSuggestions.length > 0) setShowSuggestions(true); }} className="border border-gray-300 rounded-xl p-3 text-base w-full" />
           {showSuggestions && (
             <div className="absolute z-10 bg-white border border-gray-200 rounded-xl shadow-lg mt-1 w-full max-h-40 overflow-y-auto">
               {contactSuggestions.map((c) => (
