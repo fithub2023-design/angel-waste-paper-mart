@@ -141,7 +141,7 @@ export default function ProductsPage() {
         )}
       </div>
 
-      <FloatingButtons />
+      <FloatingButtons page="products" />
       <PopupBanner page="products" />
     </div>
   );

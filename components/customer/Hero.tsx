@@ -5,7 +5,7 @@ export default function Hero() {
     <section style={{ position: 'relative', padding: 'clamp(3rem, 8vw, 5rem) 1rem clamp(4rem, 10vw, 6rem)', textAlign: 'center', overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <div style={{ position: 'absolute', top: '-60px', left: '50%', transform: 'translateX(-50%)', width: '700px', height: '420px', background: 'radial-gradient(ellipse, rgba(14,165,233,0.12) 0%, transparent 70%)', filter: 'blur(40px)', pointerEvents: 'none' }} />
 
-      <div className="relative max-w-3xl mx-auto animate-fade-up">
+      <div style={{ position: 'relative', width: '100%', maxWidth: '800px', margin: '0 auto' }} className="animate-fade-up">
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '5px 16px', borderRadius: '999px', background: 'rgba(14,165,233,0.08)', border: '1px solid rgba(14,165,233,0.18)', marginBottom: '20px' }}>
           <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e', display: 'inline-block', animation: 'float 2s ease-in-out infinite' }} />
           <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0284c7', letterSpacing: '0.04em' }}>Angel Waste Paper Mart</span>
@@ -18,7 +18,18 @@ export default function Hero() {
           </span>
         </h1>
 
-        <p style={{ fontSize: '1.1rem', color: '#64748b', marginBottom: '16px' }}>Doorstep pickup — fast, trusted, and eco-friendly</p>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', marginBottom: '16px', padding: '6px 16px 6px 10px', borderRadius: '999px', background: 'linear-gradient(135deg, rgba(34,197,94,0.1), rgba(14,165,233,0.08))', border: '1px solid rgba(34,197,94,0.2)' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '22px', height: '22px', borderRadius: '50%', background: 'linear-gradient(135deg,#22c55e,#16a34a)', flexShrink: 0 }}>
+            <svg viewBox="0 0 24 24" fill="white" width="12" height="12"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+          </span>
+          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#15803d' }}>In &amp; Around</span>
+          <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a', letterSpacing: '0.02em' }}>Thazhambur</span>
+          <span style={{ fontSize: '0.75rem', background: '#22c55e', color: '#fff', padding: '1px 8px', borderRadius: '999px', fontWeight: 700 }}>✓ Available</span>
+        </div>
+
+        <p style={{ fontSize: '1.05rem', color: '#64748b', marginBottom: '20px', maxWidth: '500px', margin: '0 auto 20px' }}>
+          Doorstep pickup — fast, trusted, and eco-friendly
+        </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginBottom: '32px' }}>
           {['⚡ Fast pickup', '💰 Best market price', '🌿 Trusted & local', '📅 Easy scheduling'].map((item) => (

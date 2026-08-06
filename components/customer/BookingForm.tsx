@@ -173,9 +173,7 @@ export default function BookingForm() {
 
   return (
     <div style={{ maxWidth: '560px', margin: '0 auto', padding: '2rem 1rem' }}>
-      <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', marginBottom: '4px' }}>Book a Pickup</h1>
-      <p style={{ color: '#94a3b8', marginBottom: '1.5rem', fontSize: '0.95rem' }}>Fill in your details and we will come to your doorstep</p>
-
+    
       {error && (
         <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '0.875rem', padding: '12px 16px', color: '#dc2626', fontSize: '0.875rem', marginBottom: '1rem' }}>
           {error}

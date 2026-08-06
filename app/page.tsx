@@ -14,7 +14,7 @@ export default function Home() {
       <ScrapCategories />
       <StatsBar />
       <Footer />
-      <FloatingButtons />
+      <FloatingButtons page="home" />
       <PopupBanner page="home" />
     </div>
   );
