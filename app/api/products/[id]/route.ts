@@ -22,6 +22,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   if (body.stockCount !== undefined) updateData.stock_count = body.stockCount;
   if (body.isActive !== undefined) updateData.is_active = body.isActive;
   if (body.whatsappNumber !== undefined) updateData.whatsapp_number = body.whatsappNumber;
+  if (body.youtubeUrl !== undefined) updateData.youtube_url = body.youtubeUrl;
   updateData.updated_at = new Date().toISOString();
 
   const { data, error } = await supabaseAdmin.from('products').update(updateData).eq('id', params.id).select().single();
