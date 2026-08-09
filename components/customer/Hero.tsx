@@ -94,6 +94,7 @@ export default function Hero() {
             </span>
           </Link>
 
+{/*
           <a
             href={`tel:${process.env.NEXT_PUBLIC_PHONE || '+919876543210'}`}
             className="inline-flex min-w-[200px] items-center justify-center gap-2 rounded-2xl border-2 border-slate-200 bg-white px-6 py-4 text-sm font-bold text-slate-900 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-sky-400 hover:shadow-md"
@@ -102,7 +103,7 @@ export default function Hero() {
               <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.21 2.2Z" />
             </svg>
             Call Now
-          </a>
+          </a> */}
         </div>
 
         <div className="mt-10 flex items-center gap-2 text-slate-400">

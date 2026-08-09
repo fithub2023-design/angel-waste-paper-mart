@@ -70,7 +70,7 @@ export default function StatsBar() {
           onClick={() => setShowMeter(!showMeter)}
           style={{ fontSize: '0.75rem', color: '#94a3b8', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
         >
-          {showMeter ? 'Hide capacity meter' : 'Show monthly capacity'}
+          {/*showMeter ? 'Hide capacity meter' : 'Show monthly capacity' */}
         </button>
       </div>
 

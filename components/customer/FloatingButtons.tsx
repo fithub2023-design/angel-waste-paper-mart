@@ -90,9 +90,9 @@ export default function FloatingButtons({ page = 'home' }: Props) {
 
       {page === 'products' && (
         <>
-          <Fab href={waHref} bg="linear-gradient(135deg,#25d366,#128c7e)" shadow="rgba(37,211,102,0.35)" icon={WA_ICON} label="WhatsApp" external />
+        {/*}  <Fab href={waHref} bg="linear-gradient(135deg,#25d366,#128c7e)" shadow="rgba(37,211,102,0.35)" icon={WA_ICON} label="WhatsApp" external />
           <Fab href={callHref} bg="linear-gradient(135deg,#0ea5e9,#0369a1)" shadow="rgba(14,165,233,0.35)" icon={CALL_ICON} label="Call Us" external />
-          <Fab href="/" bg="linear-gradient(135deg,#334155,#0f172a)" shadow="rgba(0,0,0,0.25)" icon={HOME_ICON} label="Home" />
+          */}<Fab href="/" bg="linear-gradient(135deg,#334155,#0f172a)" shadow="rgba(0,0,0,0.25)" icon={HOME_ICON} label="Home" />
           <Fab href="/book" bg="linear-gradient(135deg,#22c55e,#16a34a)" shadow="rgba(34,197,94,0.35)" icon={BOOK_ICON} label="Book Pickup" />
         </>
       )}
